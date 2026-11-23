@@ -1,0 +1,47 @@
+:root{--ink:#10233A;--mut:#4A5568;--teal:#0B7A78;--bg:#F6F7F5;--line:#D9DED8;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;font-size:15px}
+a{color:var(--teal)}
+h1{margin:0;font-size:28px}
+.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);min-height:60px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo{width:36px;height:36px;border-radius:10px;background:#BFE3E0;color:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:cover}
+.top nav{display:flex;gap:18px}
+.top nav a{text-decoration:none;color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+.top nav a[aria-current]{color:var(--teal);border-color:var(--teal)}
+.quien{margin-left:auto;color:var(--mut);font-size:14px;display:flex;gap:12px;align-items:center}
+main{padding:20px 24px 40px;max-width:1500px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font:600 15px inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn.primario{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.chico{min-height:36px;padding:0 12px;font-size:14px}
+input,select,textarea{font:inherit;min-height:44px;border:2px solid #C7CDC6;border-radius:12px;padding:0 12px;background:#fff;color:var(--ink);width:100%}
+label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px}
+.campo{margin-bottom:14px}
+.error{background:#FBE9E6;color:#8A2519;border:1px solid #E7B4AC;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.ok{background:#E6F2F1;color:#07524F;border:1px solid #A9D4D1;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.centro{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.centro .card{width:100%;max-width:420px}
+.codigo{letter-spacing:.35em;font-size:24px;text-align:center;font-weight:700}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #E1E4E0}
+th{font-size:13px;color:var(--mut)}
+.semana{display:grid;grid-template-columns:56px repeat(5,minmax(140px,1fr));min-width:820px}
+.semana .cab{padding:8px;text-align:center;font-weight:700;border-bottom:1px solid var(--line);background:#fff}
+.semana .cab.hoy{color:var(--teal)}
+.horas div{height:56px;font-size:12px;color:var(--mut);text-align:right;padding-right:8px;border-top:1px solid #EEF0EC}
+.dia{position:relative;height:672px;border-left:1px solid #EEF0EC;background:repeating-linear-gradient(#fff 0 55px,#EEF0EC 55px 56px)}
+.cita{position:absolute;left:3px;right:3px;border-radius:8px;padding:4px 6px;font-size:12px;line-height:1.25;overflow:hidden;border-left:4px solid var(--teal);color:var(--ink)}
+.cita b{display:block}
+.t{position:absolute;background:transparent;border:0;border-radius:10px;display:block}
+.t:hover{background:rgba(11,122,120,.10)}
+.t:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.nss *{vector-effect:non-scaling-stroke}
+.lado{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.leyenda{display:flex;gap:16px;flex-wrap:wrap;color:var(--mut);font-size:13px;padding-top:12px;border-top:1px solid #E1E4E0;margin-top:12px}
+.leyenda i{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid;vertical-align:-2px;margin-right:6px}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#E6F2F1;color:#07524F}
+.chip.rojo{background:#FBE9E6;color:#8A2519}.chip.gris{background:#E1E4E0;color:#3B4452}
+.barra{height:10px;background:#E1E4E0;border-radius:99px;overflow:hidden}.barra>i{display:block;height:100%;background:var(--teal)}
+@media (max-width:640px){main{padding:14px 12px 90px}.top{padding:0 12px}}

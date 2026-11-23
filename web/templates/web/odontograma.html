@@ -1,0 +1,19 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Odontograma · {{ p }}{% endblock %}
+{% block contenido %}
+<div style="color:var(--teal);font-weight:600"><a href="{% url 'web:pacientes' %}">Pacientes</a> › <a href="{% url 'web:paciente' p.pk %}">{{ p }}</a></div>
+<h1 style="margin-bottom:14px">Odontograma</h1>
+<div class="lado">
+<section class="card" style="flex:1 1 720px;min-width:0"><div style="overflow-x:auto"><div style="position:relative;min-width:860px">{{ svg|safe }}{{ links|safe }}</div></div>
+<div class="leyenda">{% for k, c in leyenda.items %}<span><i style="background:{{ c.fill }};border-color:{{ c.stroke }}"></i>{{ c.name }}</span>{% endfor %}<span><i style="background:#E1E4E0;border:2px dashed #8A94A0"></i>Ausente</span>
+<span style="margin-left:auto">Lingual (arriba), oclusal (centro) y externa (abajo).</span></div></section>
+<aside class="card" style="flex:0 1 360px;min-width:300px"><div style="font-size:20px;font-weight:700">Diente {{ sel }}</div><div style="color:var(--mut);margin-bottom:12px">{{ nombre_pieza }}</div>
+<div style="display:flex;gap:16px;align-items:flex-start">{{ pieza_svg|safe }}
+<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px">Hallazgos</div>
+{% for h in hallazgos %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0">{{ h.condicion.nombre }} · {{ h.get_superficie_display }}</div>{% empty %}<p style="color:var(--mut);margin:0">Sin hallazgos en esta pieza.</p>{% endfor %}</div></div>
+<form method="post" action="{% url 'web:odontograma_marcar' p.pk %}" style="margin-top:16px">{% csrf_token %}<input type="hidden" name="pieza" value="{{ sel }}">
+<div class="campo"><label for="condicion">Condición</label><select id="condicion" name="condicion">{% for c in condiciones %}<option value="{{ c.codigo }}">{{ c.nombre }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="superficie">Superficie</label><select id="superficie" name="superficie">{% for v, n in superficies %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+<button class="btn primario" style="width:100%" type="submit">Registrar hallazgo</button></form></aside>
+</div>
+{% endblock %}

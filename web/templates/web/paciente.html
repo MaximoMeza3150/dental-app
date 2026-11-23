@@ -1,0 +1,15 @@
+{% extends 'web/base.html' %}
+{% block titulo %}{{ p }} · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<div style="color:var(--teal);font-weight:600"><a href="{% url 'web:pacientes' %}">Pacientes</a> › {{ p }}</div>
+<h1 style="margin-bottom:6px">{{ p.nombres }} {{ p.apellidos }}</h1>
+<p style="color:var(--mut);margin-top:0">DNI {{ p.dni }}{% if p.telefono %} · {{ p.telefono }}{% endif %}</p>
+{% if p.alergias %}<div class="error"><b>Alergias:</b> {{ p.alergias }}</div>{% endif %}
+<div class="lado">
+<section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Odontograma</h2><p style="color:var(--mut)">Cada pieza vista por el lado lingual, oclusal y externo.</p><a class="btn primario" href="{% url 'web:odontograma' p.pk %}">Abrir odontograma</a></section>
+<section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Citas</h2>
+{% for c in citas %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0">{{ c.inicio|date:"d/m/Y H:i" }} · {{ c.motivo|default:"Cita" }} <span class="chip gris">{{ c.get_estado_display }}</span></div>{% empty %}<p style="color:var(--mut)">Sin citas.</p>{% endfor %}</section>
+<section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Presupuestos</h2>
+{% for pr in presupuestos %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0"><a href="{% url 'web:presupuesto' pr.pk %}">Presupuesto {{ pr.pk }}</a> · S/ {{ pr.total }} <span class="chip">{{ pr.get_estado_display }}</span></div>{% empty %}<p style="color:var(--mut)">Sin presupuestos.</p>{% endfor %}</section>
+</div>
+{% endblock %}

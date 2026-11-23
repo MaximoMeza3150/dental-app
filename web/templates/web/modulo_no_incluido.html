@@ -1,0 +1,2 @@
+{% extends 'web/base.html' %}
+{% block contenido %}<div class="card" style="max-width:520px;margin:40px auto"><h1 style="font-size:22px">{{ modulo }} no está incluido</h1><p style="color:var(--mut)">Consulte con el administrador de su clínica.</p><a class="btn" href="{% url 'web:pacientes' %}">Volver</a></div>{% endblock %}

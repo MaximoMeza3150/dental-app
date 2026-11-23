@@ -1,0 +1,21 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Agenda · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px">
+<div><div style="color:var(--teal);font-weight:600">{% if membresia.rol == 'dentista' %}Mi agenda{% else %}Agenda de la clínica{% endif %}</div>
+<h1>Semana del {{ dias.0|date:"j \d\e F" }}</h1></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+{% if profesionales %}<form method="get" style="display:flex;gap:8px"><input type="hidden" name="semana" value="{{ dias.0|date:'Y-m-d' }}">
+<label for="dentista" class="sr" style="position:absolute;left:-9999px">Dentista</label>
+<select id="dentista" name="dentista" onchange="this.form.submit()" style="width:auto"><option value="">Todos los dentistas</option>
+{% for pr in profesionales %}<option value="{{ pr.pk }}" {% if dentista == pr.pk|stringformat:'s' %}selected{% endif %}>{{ pr }}</option>{% endfor %}</select></form>{% endif %}
+<a class="btn" href="?semana={{ ant|date:'Y-m-d' }}&dentista={{ dentista }}">‹ Anterior</a>
+<a class="btn" href="?dentista={{ dentista }}">Hoy</a>
+<a class="btn" href="?semana={{ sig|date:'Y-m-d' }}&dentista={{ dentista }}">Siguiente ›</a></div></div>
+<div class="card" style="padding:0;overflow-x:auto"><div class="semana">
+<div class="cab"></div>{% for d in dias %}<div class="cab {% if d == hoy %}hoy{% endif %}">{{ d|date:"D j" }}</div>{% endfor %}
+<div class="horas">{% for h in horas %}<div>{{ h }}:00</div>{% endfor %}</div>
+{% for d, lista in columnas %}<div class="dia">{% for x in lista %}
+<div class="cita" style="top:{{ x.top }}px;height:{{ x.alto }}px;background:{{ x.color }}"><b>{{ x.hora }} · {{ x.cita.paciente.nombres }} {{ x.cita.paciente.apellidos }}</b>{{ x.cita.motivo }}<br>{{ x.cita.get_estado_display }}</div>{% endfor %}</div>{% endfor %}
+</div></div>
+{% endblock %}

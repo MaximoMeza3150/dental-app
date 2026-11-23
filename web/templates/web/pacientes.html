@@ -1,0 +1,9 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Pacientes · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<h1 style="margin-bottom:14px">Pacientes</h1>
+<form method="get" style="max-width:420px;margin-bottom:14px"><label for="q">Buscar por apellido, nombre o DNI</label><input id="q" name="q" value="{{ q }}" type="search"></form>
+<div class="card" style="padding:6px 18px"><table><thead><tr><th>Paciente</th><th>DNI</th><th>Teléfono</th></tr></thead><tbody>
+{% for p in lista %}<tr><td><a href="{% url 'web:paciente' p.pk %}">{{ p.apellidos }}, {{ p.nombres }}</a></td><td>{{ p.dni }}</td><td>{{ p.telefono }}</td></tr>
+{% empty %}<tr><td colspan="3" style="color:var(--mut)">No hay pacientes.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

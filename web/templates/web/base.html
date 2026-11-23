@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Clínica dental{% endblock %}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'web/app.css' %}">
+</head>
+<body>
+{% block cuerpo %}
+<header class="top">
+<div class="marca"><div class="logo">{% if clinica.logo_url %}<img src="{{ clinica.logo_url }}" alt="">{% else %}{{ clinica.nombre|slice:":2"|upper }}{% endif %}</div>{{ clinica.nombre }}</div>
+<nav aria-label="Principal">
+<a href="{% url 'web:agenda' %}" {% if seccion == 'agenda' %}aria-current="page"{% endif %}>Agenda</a>
+<a href="{% url 'web:pacientes' %}" {% if seccion == 'pacientes' %}aria-current="page"{% endif %}>Pacientes</a>
+</nav>
+<div class="quien">{{ request.user.nombre|default:request.user.email }} · {{ membresia.get_rol_display }} <a class="btn chico" href="{% url 'web:salir' %}">Salir</a></div>
+</header>
+<main>
+{% for m in messages %}<div class="{% if m.tags == 'error' %}error{% else %}ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
+{% block contenido %}{% endblock %}
+</main>
+{% endblock %}
+</body>
+</html>
