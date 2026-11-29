@@ -1,6 +1,5 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
-from functools import wraps
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -17,6 +16,9 @@ from django.views.decorators.http import require_POST
 from clinico.models import Cita, Condicion, Hallazgo, Odontograma, Paciente
 from core.models import Clinica, Membresia, Pais
 from presupuestos.models import Cuota, Pago, PlanPago, Presupuesto
+from presupuestos import servicios as sp
+
+from .acceso import clinica_requerida
 
 MAX_INTENTOS = 10          # intentos de código por minuto y por IP
 MSG_CODIGO = 'No encontramos una clínica con ese código. Revisa el país y los 6 dígitos.'
@@ -34,24 +36,6 @@ def _limitar(request, clave):
     n = cache.get(k, 0) + 1
     cache.set(k, n, 60)
     return n > MAX_INTENTOS
-
-
-def clinica_requerida(vista):
-    """Exige sesión con clínica elegida y una membresía activa de ese usuario en ella.
-    Todo lo demás se filtra por request.clinica: nunca por un id que mande el navegador."""
-    @wraps(vista)
-    def envoltura(request, *args, **kwargs):
-        cid = request.session.get('clinica_id')
-        if not cid or not request.user.is_authenticated:
-            return redirect('web:inicio')
-        clinica = Clinica.objects.filter(pk=cid).select_related('pais').first()
-        membresia = Membresia.acceso(clinica, request.user.email) if clinica else None
-        if membresia is None:
-            logout(request)
-            return redirect('web:inicio')
-        request.clinica, request.membresia = clinica, membresia
-        return vista(request, *args, **kwargs)
-    return envoltura
 
 
 # ------------------------------------------------------------------ ingreso
@@ -91,7 +75,8 @@ def ingresar(request):
                 login(request, user)
                 request.session['clinica_id'] = clinica.pk
                 request.session.pop('clinica_pre', None)
-                return redirect('web:agenda')
+                es_paciente = Membresia.acceso(clinica, email).rol == Membresia.Rol.PACIENTE
+                return redirect('web:portal' if es_paciente else 'web:agenda')
     return render(request, 'web/ingresar.html', {'clinica': clinica, 'error': error})
 
 
@@ -166,6 +151,9 @@ def paciente(request, pk):
     p = _paciente(request, pk)
     return render(request, 'web/paciente.html', {
         'clinica': request.clinica, 'membresia': request.membresia, 'p': p, 'seccion': 'pacientes',
+        'crea_presupuesto': request.membresia.rol in (Membresia.Rol.ADMIN, Membresia.Rol.DENTISTA),
+        'invita': request.membresia.rol in (Membresia.Rol.ADMIN, Membresia.Rol.RECEPCION),
+        'enlace_activacion': request.session.pop(f'enlace_{p.pk}', None),
         'citas': Cita.objects.filter(clinica=request.clinica, paciente=p).order_by('-inicio')[:8],
         'presupuestos': Presupuesto.objects.filter(clinica=request.clinica, paciente=p).order_by('-creado_en')})
 
@@ -234,13 +222,18 @@ def odontograma_marcar(request, pk):
 # ------------------------------------------------------------------ presupuestos y plan de pago
 @clinica_requerida
 def presupuesto(request, pk):
+    from presupuestos.models import Tratamiento
     pr = get_object_or_404(Presupuesto, pk=pk, clinica=request.clinica)
     plan = getattr(pr, 'plan_pago', None)
+    edita = request.membresia.rol in (Membresia.Rol.ADMIN, Membresia.Rol.DENTISTA)
     return render(request, 'web/presupuesto.html', {
         'clinica': request.clinica, 'membresia': request.membresia, 'pr': pr, 'plan': plan,
         'cuotas': plan.cuotas.select_related('pago') if plan else [], 'items': pr.items.select_related('tratamiento'),
-        'seccion': 'presupuestos', 'hoy': timezone.localdate(),
-        'puede_cobrar': request.clinica.tiene_modulo('cobros')})
+        'seccion': 'pacientes', 'hoy': timezone.localdate(), 'edita': edita,
+        'catalogo': [t for t in Tratamiento.objects.filter(clinica=request.clinica) if t.cotizable] if edita else [],
+        'versiones': pr.versiones.select_related('cerrada_por'), 'aviso': Presupuesto.AVISO,
+        'puede_cobrar': request.clinica.tiene_modulo('cobros'), 'puede_plan': sp.puede_plan_de_pago(pr),
+        'vigencia_dias': sp.VIGENCIA_DIAS})
 
 
 @clinica_requerida
@@ -249,6 +242,10 @@ def plan_pago_crear(request, pk):
     pr = get_object_or_404(Presupuesto, pk=pk, clinica=request.clinica)
     if not request.clinica.tiene_modulo('cobros'):
         raise Http404
+    if not sp.puede_plan_de_pago(pr):
+        messages.error(request, 'El plan de pago se arma cuando el paciente aceptó el presupuesto y todos los '
+                                'precios son fijos (sin rangos, "desde" ni "a evaluar").')
+        return redirect('web:presupuesto', pk=pr.pk)
     try:
         prima = Decimal(request.POST.get('prima') or '0')
         n = int(request.POST.get('cuotas', '1'))

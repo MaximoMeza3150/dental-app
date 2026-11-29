@@ -58,6 +58,9 @@ class Clinica(models.Model):
                               help_text='6 dígitos: 2 de departamento (INEI) + 4 de secuencia.')
     nombre = models.CharField(max_length=120)
     logo_url = models.URLField(blank=True)
+    slug_publico = models.SlugField(max_length=60, unique=True, null=True, blank=True,
+                                    help_text='Dirección de la página pública de la clínica (/c/<slug>/). '
+                                              'Vacío = sin página pública. No usa el código de ingreso.')
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PRUEBA)
     creada_en = models.DateTimeField(auto_now_add=True)
@@ -136,6 +139,7 @@ class Membresia(models.Model):
         ADMIN = 'admin', 'Administrador'
         DENTISTA = 'dentista', 'Dentista'
         RECEPCION = 'recepcion', 'Recepción'
+        PACIENTE = 'paciente', 'Paciente'
 
     class Estado(models.TextChoices):
         INVITADO = 'invitado', 'Invitado'
@@ -155,6 +159,10 @@ class Membresia(models.Model):
 
     def __str__(self):
         return f'{self.usuario} en {self.clinica} ({self.rol})'
+
+    @property
+    def es_personal(self):
+        return self.rol in (self.Rol.ADMIN, self.Rol.DENTISTA, self.Rol.RECEPCION)
 
     @classmethod
     def acceso(cls, clinica, email):

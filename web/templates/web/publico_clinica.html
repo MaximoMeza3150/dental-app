@@ -1,0 +1,12 @@
+{% extends 'web/publico_base.html' %}
+{% load web_extras %}
+{% block contenido %}
+<h1 style="margin-bottom:14px">Nuestros odontólogos</h1>
+<div class="tarjetas">
+{% for f in fichas %}<a class="card" href="{% url 'web:odontologo_publico' c.slug_publico f.prof.pk %}" style="text-decoration:none;color:inherit;display:block">
+<div class="perfil-cab">{% if f.cv and f.perfil.foto_url %}<img class="foto" src="{{ f.perfil.foto_url }}" alt="">{% else %}<div class="foto" aria-hidden="true">{{ f.prof|iniciales }}</div>{% endif %}
+<div><b style="font-size:17px">{{ f.prof }}</b>{% if f.cv and f.perfil.titulo_especialidad %}<br><span class="mut">{{ f.perfil.titulo_especialidad }}</span>{% endif %}
+{% if f.verificada %}<br><span class="chip">Colegiatura verificada</span>{% endif %}</div></div>
+{% if f.resenas %}<p style="margin:12px 0 0">{% if f.resumen.promedio %}<span class="estrellas chicas" aria-hidden="true">{{ f.resumen.promedio|estrellas }}</span> <b>{{ f.resumen.promedio }}</b> · {{ f.resumen.n }} reseñas{% elif f.resumen.n %}{{ f.resumen.n }} reseña{{ f.resumen.n|pluralize }}{% else %}<span class="mut">Aún sin reseñas</span>{% endif %}</p>{% endif %}
+</a>{% empty %}<p class="mut">Esta clínica aún no publica perfiles.</p>{% endfor %}</div>
+{% endblock %}

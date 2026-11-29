@@ -1,0 +1,32 @@
+{% extends 'web/base.html' %}
+{% block titulo %}{{ t.nombre|default:"Nuevo tratamiento" }} · precios{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'web:tratamientos' %}">Tratamientos y precios</a> › {{ t.nombre|default:"Nuevo" }}</div>
+<div class="lado">
+<form class="card" method="post" style="flex:1 1 460px;max-width:620px">{% csrf_token %}
+<h1 style="font-size:24px;margin-bottom:14px">{% if t.pk %}Editar tratamiento{% else %}Nuevo tratamiento{% endif %}</h1>
+<div class="campo"><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="{{ t.nombre }}" maxlength="120" required></div>
+<div class="fila">
+<div class="campo"><label for="categoria">Categoría</label><select id="categoria" name="categoria">{% for v, l in categorias %}<option value="{{ v }}" {% if t.categoria == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="unidad">Se cobra</label><select id="unidad" name="unidad">{% for v, l in unidades %}<option value="{{ v }}" {% if t.unidad == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div></div>
+<fieldset style="border:0;padding:0;margin:0 0 6px"><legend style="font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px">Cómo lo ve el paciente</legend>
+<div class="grupo-estrellas">{% for v, l in tipos %}<label><input type="radio" name="tipo_precio" value="{{ v }}" {% if t.tipo_precio == v %}checked{% endif %} onchange="mostrar()"> {{ l }}</label>{% endfor %}</div></fieldset>
+<p class="mut pequeno" style="margin:8px 0 12px">Fijo: S/ 150 · Desde: "desde S/ 450" · Rango: "S/ 450 – 650" · A evaluar: sin monto hasta evaluar al paciente.</p>
+<div class="fila" id="montos">
+<div class="campo" id="c-min"><label for="precio" id="l-min">Precio (S/)</label><input id="precio" name="precio" inputmode="decimal" value="{{ t.precio|default_if_none:'' }}"></div>
+<div class="campo" id="c-max"><label for="precio_max">Máximo (S/)</label><input id="precio_max" name="precio_max" inputmode="decimal" value="{{ t.precio_max|default_if_none:'' }}"></div></div>
+<label class="check"><input type="checkbox" name="incluye_igv" {% if t.incluye_igv or not t.pk %}checked{% endif %}> El precio incluye IGV</label>
+<label class="check"><input type="checkbox" name="activo" {% if t.activo or not t.pk %}checked{% endif %}> Activo (aparece al armar presupuestos)</label>
+<button class="btn primario" style="width:100%">Guardar</button>
+</form>
+{% if cambios %}<aside class="card" style="flex:1 1 300px"><h2 style="margin-top:0;font-size:17px">Historial de precios</h2>
+{% for c in cambios %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0" class="pequeno">{{ c.fecha|date:"d/m/Y H:i" }} · {{ c.usuario.nombre|default:c.usuario.email|default:"—" }}<br><span class="mut">{{ c.antes }}</span> → <b>{{ c.despues }}</b></div>{% endfor %}</aside>{% endif %}
+</div>
+<script>
+function mostrar(){var t=(document.querySelector('input[name=tipo_precio]:checked')||{}).value;
+document.getElementById('montos').style.display=(t==='fijo'||t==='desde'||t==='rango')?'flex':'none';
+document.getElementById('c-max').style.display=t==='rango'?'block':'none';
+document.getElementById('l-min').textContent=t==='rango'?'Mínimo (S/)':(t==='desde'?'Desde (S/)':'Precio (S/)');}
+mostrar();
+</script>
+{% endblock %}

@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from core.models import Clinica, Profesional
+from core.models import Clinica, Profesional, Usuario
 
 
 class Paciente(models.Model):
@@ -12,9 +12,14 @@ class Paciente(models.Model):
     nacimiento = models.DateField(null=True, blank=True)
     telefono = models.CharField(max_length=20, blank=True)
     alergias = models.TextField(blank=True)
+    email = models.EmailField(blank=True)
+    usuario = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='pacientes',
+                                help_text='Cuenta con la que el paciente entra al portal de esta clínica.')
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['clinica', 'dni'], name='uq_paciente_dni')]
+        constraints = [models.UniqueConstraint(fields=['clinica', 'dni'], name='uq_paciente_dni'),
+                       models.UniqueConstraint(fields=['clinica', 'usuario'], name='uq_paciente_usuario',
+                                               condition=models.Q(usuario__isnull=False))]
 
     def __str__(self):
         return f'{self.apellidos}, {self.nombres}'

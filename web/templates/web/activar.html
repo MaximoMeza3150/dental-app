@@ -1,0 +1,13 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Crear contraseña{% endblock %}
+{% block cuerpo %}
+<div class="centro"><div class="card">
+{% if invalido %}<h1 style="font-size:22px">Enlace no válido</h1><p class="mut">Este enlace ya se usó o venció. Pide uno nuevo a tu clínica.</p><a class="btn" href="{% url 'web:inicio' %}">Ir al inicio</a>
+{% else %}<form method="post">{% csrf_token %}
+<h1 style="font-size:22px;margin-bottom:6px">Crea tu contraseña</h1><p class="mut" style="margin-top:0">Para {{ email }}</p>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<div class="campo"><label for="p1">Contraseña</label><input id="p1" name="password1" type="password" autocomplete="new-password" required></div>
+<div class="campo"><label for="p2">Repite la contraseña</label><input id="p2" name="password2" type="password" autocomplete="new-password" required></div>
+<button class="btn primario" style="width:100%">Guardar</button></form>{% endif %}
+</div></div>
+{% endblock %}

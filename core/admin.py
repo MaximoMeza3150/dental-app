@@ -30,10 +30,25 @@ class PlanAdmin(admin.ModelAdmin):
 
 @admin.register(Clinica)
 class ClinicaAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'pais', 'codigo', 'plan', 'estado')
+    list_display = ('nombre', 'pais', 'codigo', 'plan', 'estado', 'negativas_ocultadas')
     list_filter = ('pais', 'plan', 'estado')
     search_fields = ('nombre', 'codigo')
     inlines = [ClinicaModuloInline, MembresiaInline]
+
+    @admin.display(description='Reseñas negativas ocultadas por la clínica (30 días)')
+    def negativas_ocultadas(self, obj):
+        from perfiles.servicios import negativas_ocultadas
+        d = negativas_ocultadas(obj)
+        if not d['negativas']:
+            return '—'
+        alerta = ' ⚠' if d['porcentaje'] > 20 else ''
+        return f"{d['ocultadas_por_clinica']} de {d['negativas']} ({d['porcentaje']}%){alerta}"
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if not change:     # alta "lista para usar": catálogo de tratamientos sin precios
+            from presupuestos.catalogo import sembrar
+            sembrar(obj)
 
 
 @admin.register(Usuario)

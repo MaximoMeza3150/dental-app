@@ -1,0 +1,38 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Perfil profesional · {{ prof }}{% endblock %}
+{% block contenido %}
+{% if not es_propio %}<div class="miga"><a href="{% url 'web:publicacion' %}">Publicación</a> › {{ prof }}</div>{% endif %}
+<h1 style="margin-bottom:6px">{% if es_propio %}Mi perfil profesional{% else %}Perfil de {{ prof }}{% endif %}</h1>
+<p class="mut" style="margin-top:0">Lo verán los pacientes nuevos en la página de la clínica, si la clínica lo publica y {% if es_propio %}tú lo aceptas{% else %}el odontólogo lo acepta{% endif %}.</p>
+<div class="{% if visible %}ok{% else %}aviso{% endif %}">
+{% if visible %}Tu perfil está publicado.{% else %}No se publica todavía:
+{% if not config.mostrar_cv %} la clínica no activó la publicación de perfiles;{% endif %}
+{% if not perfil.mostrar_cv %} el administrador no lo activó para este odontólogo;{% endif %}
+{% if not perfil.acepta_publicar %} falta la aceptación del odontólogo.{% endif %}{% endif %}</div>
+<div class="lado">
+<form class="card" method="post" style="flex:1 1 460px">{% csrf_token %}<input type="hidden" name="accion" value="guardar">
+<div class="fila"><div class="campo"><label for="colegiatura">N.° de colegiatura</label><input id="colegiatura" name="colegiatura" value="{{ prof.colegiatura }}" maxlength="20"></div>
+<div class="campo"><label for="rne">N.° de RNE (si eres especialista)</label><input id="rne" name="rne" value="{{ perfil.rne }}" maxlength="20"></div></div>
+<div class="campo"><label for="especialidad">Especialidad</label><input id="especialidad" name="especialidad" value="{{ prof.especialidad }}" maxlength="80">
+<p class="mut pequeno" style="margin:4px 0 0">Se muestra "Especialista en …" solo si registras tu RNE.</p></div>
+<div class="campo"><label for="presentacion">Presentación (máx. 500 caracteres)</label><textarea id="presentacion" name="presentacion" rows="4" maxlength="500" style="padding:10px">{{ perfil.presentacion }}</textarea></div>
+<div class="fila"><div class="campo"><label for="anios">Años de experiencia</label><input id="anios" name="anios_experiencia" type="number" min="0" max="70" value="{{ perfil.anios_experiencia|default_if_none:'' }}"></div>
+<div class="campo"><label for="idiomas">Idiomas</label><input id="idiomas" name="idiomas" value="{{ perfil.idiomas }}" maxlength="120"></div></div>
+<div class="campo"><label for="foto">Foto (enlace)</label><input id="foto" name="foto_url" type="url" value="{{ perfil.foto_url }}"></div>
+<button class="btn primario">Guardar perfil</button></form>
+<aside style="flex:1 1 360px;display:flex;flex-direction:column;gap:20px">
+<section class="card"><h2 style="margin-top:0;font-size:17px">Publicación de mi CV</h2>
+{% if perfil.acepta_publicar %}<p>Aceptado el {{ perfil.consentimiento_en|date:"d/m/Y" }}.</p>{% else %}<p class="mut">Sin aceptación. Tus datos son tuyos: la clínica no puede publicarlos sin que lo aceptes.</p>{% endif %}
+{% if es_propio %}<form method="post">{% csrf_token %}{% if perfil.acepta_publicar %}<button class="btn" name="accion" value="retirar">Retirar mi aceptación</button>{% else %}<button class="btn primario" name="accion" value="aceptar">Acepto que se publique mi perfil</button>{% endif %}</form>
+{% else %}<p class="mut pequeno">Solo el odontólogo puede aceptar o retirar.</p>{% endif %}
+{% if perfil.colegiatura_vigente %}<p><span class="chip">Colegiatura verificada</span> el {{ perfil.colegiatura_verificada_el|date:"d/m/Y" }}</p>{% endif %}</section>
+<section class="card"><h2 style="margin-top:0;font-size:17px">Formación</h2>
+{% for f in formacion %}<div class="fila" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #E1E4E0"><div><b>{{ f.titulo }}</b><br><span class="mut pequeno">{{ f.get_tipo_display }} · {{ f.institucion }}{% if f.anio %} · {{ f.anio }}{% endif %}</span></div>
+<form method="post">{% csrf_token %}<input type="hidden" name="formacion_id" value="{{ f.pk }}"><button class="btn chico" name="accion" value="quitar_formacion">Quitar</button></form></div>{% empty %}<p class="mut">Aún no agregaste formación.</p>{% endfor %}
+<form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="accion" value="agregar_formacion">
+<div class="campo"><label for="tipo">Tipo</label><select id="tipo" name="tipo">{% for v, l in tipos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+<div class="campo"><label for="titulo">Título</label><input id="titulo" name="titulo" maxlength="160" required></div>
+<div class="fila"><div class="campo" style="flex:3 1 180px"><label for="inst">Institución</label><input id="inst" name="institucion" maxlength="160" required></div>
+<div class="campo" style="flex:1 1 80px"><label for="anio">Año</label><input id="anio" name="anio" inputmode="numeric" maxlength="4"></div></div>
+<button class="btn">Agregar</button></form></section></aside></div>
+{% endblock %}

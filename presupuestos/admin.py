@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Pago, Presupuesto, PresupuestoItem, Tratamiento
+from .models import CambioPrecio, Pago, Presupuesto, PresupuestoItem, PresupuestoVersion, Tratamiento
 
 
 class ItemInline(admin.TabularInline):
@@ -14,5 +14,22 @@ class PresupuestoAdmin(admin.ModelAdmin):
     inlines = [ItemInline]
 
 
-admin.site.register(Tratamiento)
+
+
+class VersionInline(admin.TabularInline):
+    model = PresupuestoVersion
+    extra = 0
+    readonly_fields = ('version', 'cerrada_en', 'cerrada_por', 'motivo', 'detalle')
+
+
+PresupuestoAdmin.inlines = [ItemInline, VersionInline]
+
+
+@admin.register(Tratamiento)
+class TratamientoAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'clinica', 'categoria', 'tipo_precio', 'precio', 'precio_max', 'activo')
+    list_filter = ('clinica', 'categoria', 'tipo_precio')
+
+
+admin.site.register(CambioPrecio)
 admin.site.register(Pago)

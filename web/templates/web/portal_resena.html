@@ -1,0 +1,22 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Calificar atención · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'web:portal' %}">Mi atención</a> › Calificar</div>
+<form class="card" method="post" style="max-width:640px">{% csrf_token %}
+<h1 style="font-size:24px;margin-bottom:6px">{% if r %}Editar mi reseña{% else %}¿Cómo te atendieron?{% endif %}</h1>
+<p class="mut" style="margin-top:0">{{ cita.inicio|date:"d/m/Y" }} · {{ cita.profesional }}</p>
+{% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+<fieldset style="border:0;padding:0;margin:0 0 14px"><legend style="font-weight:600;margin-bottom:6px">Calificación general</legend>
+<div class="grupo-estrellas">{% for n in estrellas %}<label><input type="radio" name="puntaje" value="{{ n }}" {% if r.puntaje == n %}checked{% endif %} required> {{ n }} ★</label>{% endfor %}</div></fieldset>
+<details {% if r.puntualidad or r.explicacion or r.trato or r.limpieza %}open{% endif %}><summary>Calificar aspectos (opcional)</summary>
+{% for campo, nombre, valor in aspectos %}<fieldset style="border:0;padding:0;margin:10px 0"><legend class="pequeno" style="font-weight:600;color:var(--mut)">{{ nombre }}</legend>
+<div class="grupo-estrellas">{% for n in estrellas %}<label><input type="radio" name="{{ campo }}" value="{{ n }}" {% if valor == n %}checked{% endif %}> {{ n }}</label>{% endfor %}</div></fieldset>{% endfor %}</details>
+<div class="campo" style="margin-top:14px"><label for="comentario">Comentario (opcional)</label>
+<textarea id="comentario" name="comentario" rows="4" maxlength="600" style="padding:10px">{{ r.comentario|default:'' }}</textarea>
+<p class="mut pequeno">No escribas tu diagnóstico, tratamiento, teléfono ni DNI: tu reseña es pública.</p></div>
+<fieldset style="border:0;padding:0;margin:0 0 10px"><legend class="pequeno" style="font-weight:600;color:var(--mut);margin-bottom:6px">Cómo quieres aparecer</legend>
+<div class="grupo-estrellas">{% for v, l in firmas %}<label><input type="radio" name="firma" value="{{ v }}" {% if r.firma == v or not r and forloop.first %}checked{% endif %}> {{ l }}</label>{% endfor %}</div></fieldset>
+<label class="check"><input type="checkbox" name="autoriza_publicar" {% if not r or r.autoriza_publicar %}checked{% endif %}> Autorizo que mi reseña se publique en la página de la clínica. Nunca se muestra mi tratamiento ni la fecha exacta.</label>
+<button class="btn primario" style="width:100%">Enviar</button>
+</form>
+{% endblock %}

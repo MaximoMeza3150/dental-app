@@ -45,3 +45,26 @@ th{font-size:13px;color:var(--mut)}
 .chip.rojo{background:#FBE9E6;color:#8A2519}.chip.gris{background:#E1E4E0;color:#3B4452}
 .barra{height:10px;background:#E1E4E0;border-radius:99px;overflow:hidden}.barra>i{display:block;height:100%;background:var(--teal)}
 @media (max-width:640px){main{padding:14px 12px 90px}.top{padding:0 12px}}
+/* corte 2: precios, portal y reseñas */
+.aviso{background:#FFF6E0;color:#6B4A00;border:1px solid #F0D58C;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.mut{color:var(--mut)}
+.pequeno{font-size:13px}
+.miga{color:var(--teal);font-weight:600;margin-bottom:4px}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fila .campo{flex:1 1 140px;margin-bottom:10px}
+.estrellas{color:#B7791F;letter-spacing:2px;font-size:18px}
+.estrellas.chicas{font-size:14px}
+.grupo-estrellas{display:flex;gap:6px;flex-wrap:wrap}
+.grupo-estrellas label{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:12px;font-size:15px;color:var(--ink);cursor:pointer;margin:0}
+.grupo-estrellas input{width:auto;min-height:0}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink);font-weight:400;margin-bottom:12px}
+.check input{width:20px;min-height:20px;margin-top:2px}
+.resena{padding:14px 0;border-bottom:1px solid #E1E4E0}
+.resena:last-child{border-bottom:0}
+.respuesta{margin:8px 0 0 16px;padding:8px 12px;border-left:3px solid var(--teal);background:#F2F7F6;border-radius:0 10px 10px 0}
+.perfil-cab{display:flex;gap:16px;align-items:center}
+.foto{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#BFE3E0;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--teal);font-size:26px;flex:none}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.barra-dist{display:grid;grid-template-columns:28px 1fr 28px;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+details summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:32px}
+.publico-top{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px}

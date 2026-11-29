@@ -1,0 +1,21 @@
+{% extends 'web/base.html' %}
+{% load web_extras %}
+{% block titulo %}Presupuesto {{ pr.pk }} · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'web:portal' %}">Mi atención</a> › Presupuesto {{ pr.pk }}</div>
+<h1 style="margin-bottom:6px">Presupuesto {{ pr.pk }}{% if pr.version > 1 %} · versión {{ pr.version }}{% endif %}</h1>
+<p class="mut" style="margin-top:0">{% if pr.estado == 'enviado' %}{% if vencido %}Venció el {{ pr.vigencia_hasta|date:"d/m/Y" }}.{% else %}Puedes responder hasta el {{ pr.vigencia_hasta|date:"d/m/Y" }}.{% endif %}{% else %}{{ pr.get_estado_display }}{% if pr.respondido_en %} el {{ pr.respondido_en|date:"d/m/Y" }}{% endif %}.{% endif %}</p>
+{% if cambio and pr.estado == 'enviado' %}<div class="aviso"><b>Este presupuesto cambió.</b> Motivo: {{ cambio.motivo }}</div>{% endif %}
+<div class="aviso">{{ aviso }}</div>
+<section class="card" style="max-width:760px"><table><thead><tr><th>Tratamiento</th><th>Pieza</th><th>Cant.</th><th style="text-align:right">Precio estimado</th></tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.tratamiento.nombre }}</td><td>{{ i.pieza_fdi|default:"—" }}</td><td>{{ i.cantidad }}</td>
+<td style="text-align:right">{% if i.tipo_precio == 'a_evaluar' %}A definir tras la evaluación{% elif i.tipo_precio == 'rango' %}{{ i.subtotal|soles }} – {{ i.subtotal_max|soles }}{% else %}{% if i.tipo_precio == 'desde' %}desde {% endif %}{{ i.subtotal|soles }}{% endif %}</td></tr>{% endfor %}
+<tr><td colspan="3"><b>Total estimado</b></td><td style="text-align:right"><b>{% if pr.es_rango %}{{ pr.total|soles }} – {{ pr.total_max|soles }}{% else %}{% if pr.tiene_desde %}desde {% endif %}{{ pr.total|soles }}{% endif %}</b></td></tr>
+</tbody></table>
+{% if pr.estado == 'enviado' and not vencido %}
+<form method="post" action="{% url 'web:portal_responder' pr.pk %}" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">{% csrf_token %}
+<button class="btn primario" name="acepta" value="1">Acepto el presupuesto</button><button class="btn" name="acepta" value="0">No lo acepto</button></form>
+<p class="mut pequeno">Al aceptar confirmas que leíste los tratamientos y que los precios son estimados.</p>
+{% elif vencido %}<p class="mut">Pide a la clínica un presupuesto actualizado.</p>{% endif %}
+</section>
+{% endblock %}

@@ -2,36 +2,163 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from clinico.models import Paciente, _pieza_fdi_valida
-from core.models import Clinica
+from core.models import Clinica, Usuario
+
+
+class TipoPrecio(models.TextChoices):
+    SIN_PRECIO = 'sin_precio', 'Sin precio aún'
+    FIJO = 'fijo', 'Precio fijo'
+    DESDE = 'desde', 'Desde'
+    RANGO = 'rango', 'Rango (mínimo – máximo)'
+    A_EVALUAR = 'a_evaluar', 'A evaluar'
+
+
+def validar_precio(tipo, precio, precio_max):
+    """Reglas comunes al catálogo y a cada ítem del presupuesto."""
+    if tipo in (TipoPrecio.FIJO, TipoPrecio.DESDE):
+        if precio is None or precio <= 0:
+            raise ValidationError('Indica un precio mayor que cero.')
+        if precio_max is not None:
+            raise ValidationError('El precio máximo solo se usa en un rango.')
+    elif tipo == TipoPrecio.RANGO:
+        if precio is None or precio_max is None or precio <= 0:
+            raise ValidationError('Un rango necesita precio mínimo y máximo.')
+        if precio_max <= precio:
+            raise ValidationError('El máximo debe ser mayor que el mínimo.')
+    elif precio is not None or precio_max is not None:
+        raise ValidationError('Este tipo de precio no lleva monto.')
+
+
+def texto_precio(tipo, precio, precio_max):
+    def s(x):
+        return f'S/ {x:,.2f}'.replace('.00', '')
+    return {TipoPrecio.FIJO: lambda: s(precio), TipoPrecio.DESDE: lambda: f'desde {s(precio)}',
+            TipoPrecio.RANGO: lambda: f'{s(precio)} – {s(precio_max)}', TipoPrecio.A_EVALUAR: lambda: 'A evaluar',
+            }.get(tipo, lambda: 'Sin precio aún')()
 
 
 class Tratamiento(models.Model):
+    """Catálogo de la clínica. La app no sugiere precios: los pone la clínica (administrador u odontólogo)."""
+
+    class Categoria(models.TextChoices):
+        DIAGNOSTICO = 'diagnostico', 'Diagnóstico'
+        PREVENCION = 'prevencion', 'Prevención'
+        OPERATORIA = 'operatoria', 'Operatoria'
+        ENDODONCIA = 'endodoncia', 'Endodoncia'
+        CIRUGIA = 'cirugia', 'Cirugía'
+        ORTODONCIA = 'ortodoncia', 'Ortodoncia'
+        PROTESIS = 'protesis', 'Prótesis fija'
+        IMPLANTES = 'implantes', 'Implantes'
+        ESTETICA = 'estetica', 'Estética'
+        OTROS = 'otros', 'Otros'
+
+    class Unidad(models.TextChoices):
+        PIEZA = 'pieza', 'por pieza'
+        CARA = 'cara', 'por cara'
+        ARCADA = 'arcada', 'por arcada'
+        SESION = 'sesion', 'por sesión'
+        CONSULTA = 'consulta', 'por consulta'
+        MES = 'mes', 'por mes'
+        TRATAMIENTO = 'tratamiento', 'por tratamiento'
+
     clinica = models.ForeignKey(Clinica, on_delete=models.CASCADE)
     nombre = models.CharField(max_length=120)
-    precio = models.DecimalField(max_digits=10, decimal_places=2)
+    categoria = models.CharField(max_length=12, choices=Categoria.choices, default=Categoria.OTROS)
+    unidad = models.CharField(max_length=12, choices=Unidad.choices, default=Unidad.TRATAMIENTO)
+    tipo_precio = models.CharField(max_length=10, choices=TipoPrecio.choices, default=TipoPrecio.SIN_PRECIO)
+    precio = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                 help_text='Precio fijo, precio "desde" o mínimo del rango.')
+    precio_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    incluye_igv = models.BooleanField(default=True)
+    activo = models.BooleanField(default=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['clinica', 'nombre'], name='uq_tratamiento')]
+        ordering = ['categoria', 'nombre']
 
     def __str__(self):
         return self.nombre
 
+    def clean(self):
+        validar_precio(self.tipo_precio, self.precio, self.precio_max)
+
+    @property
+    def texto_precio(self):
+        return texto_precio(self.tipo_precio, self.precio, self.precio_max)
+
+    @property
+    def cotizable(self):
+        """Solo se puede poner en un presupuesto si la clínica ya le definió cómo cobra."""
+        return self.activo and self.tipo_precio != TipoPrecio.SIN_PRECIO
+
+
+class CambioPrecio(models.Model):
+    """Bitácora: quién cambió qué precio y cuándo."""
+    tratamiento = models.ForeignKey(Tratamiento, on_delete=models.CASCADE, related_name='cambios')
+    usuario = models.ForeignKey(Usuario, null=True, on_delete=models.SET_NULL)
+    fecha = models.DateTimeField(auto_now_add=True)
+    antes = models.CharField(max_length=80)
+    despues = models.CharField(max_length=80)
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+
 
 class Presupuesto(models.Model):
+    """Cotización para el paciente. Los montos son estimados: si algo cambia se crea una nueva versión
+    y el paciente vuelve a aceptarla antes de seguir."""
+
     class Estado(models.TextChoices):
         BORRADOR = 'borrador', 'Borrador'
-        ENVIADO = 'enviado', 'Enviado'
-        APROBADO = 'aprobado', 'Aprobado'
-        RECHAZADO = 'rechazado', 'Rechazado'
+        ENVIADO = 'enviado', 'Esperando respuesta del paciente'
+        APROBADO = 'aprobado', 'Aceptado por el paciente'
+        RECHAZADO = 'rechazado', 'Rechazado por el paciente'
+
+    class Aceptacion(models.TextChoices):
+        PORTAL = 'portal', 'En la web del paciente'
+        CONSULTA = 'consulta', 'Firmado en consulta'
+
+    AVISO = ('Precios estimados. El monto final puede cambiar según el diagnóstico y el tratamiento que se '
+             'realice; cualquier cambio se le informará antes de hacerlo.')
 
     clinica = models.ForeignKey(Clinica, on_delete=models.CASCADE)
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.BORRADOR)
     creado_en = models.DateTimeField(auto_now_add=True)
+    creado_por = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    version = models.PositiveSmallIntegerField(default=1)
+    vigencia_hasta = models.DateField(null=True, blank=True)
+    enviado_en = models.DateTimeField(null=True, blank=True)
+    respondido_en = models.DateTimeField(null=True, blank=True)
+    respondido_por = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    aceptado_como = models.CharField(max_length=10, choices=Aceptacion.choices, blank=True)
 
     @property
     def total(self):
+        """Total mínimo estimado (los ítems "a evaluar" no suman)."""
         return sum((i.subtotal for i in self.items.all()), 0)
+
+    @property
+    def total_max(self):
+        return sum((i.subtotal_max for i in self.items.all()), 0)
+
+    @property
+    def es_rango(self):
+        return self.total_max > self.total
+
+    @property
+    def tiene_a_evaluar(self):
+        return any(i.tipo_precio == TipoPrecio.A_EVALUAR for i in self.items.all())
+
+    @property
+    def tiene_desde(self):
+        return any(i.tipo_precio == TipoPrecio.DESDE for i in self.items.all())
+
+    @property
+    def precio_cerrado(self):
+        """Todos los ítems con precio fijo: requisito para armar un plan de pago."""
+        items = list(self.items.all())
+        return bool(items) and all(i.tipo_precio == TipoPrecio.FIJO for i in items)
 
     @property
     def pagado(self):
@@ -40,6 +167,11 @@ class Presupuesto(models.Model):
     @property
     def saldo(self):
         return self.total - self.pagado
+
+    def vencido(self, hoy=None):
+        from django.utils import timezone
+        hoy = hoy or timezone.localdate()
+        return self.estado == self.Estado.ENVIADO and self.vigencia_hasta is not None and self.vigencia_hasta < hoy
 
     def clean(self):
         if self.paciente_id and self.paciente.clinica_id != self.clinica_id:
@@ -51,16 +183,43 @@ class PresupuestoItem(models.Model):
     tratamiento = models.ForeignKey(Tratamiento, on_delete=models.PROTECT)
     pieza_fdi = models.PositiveSmallIntegerField(null=True, blank=True, validators=[_pieza_fdi_valida])
     cantidad = models.PositiveSmallIntegerField(default=1)
-    precio = models.DecimalField(max_digits=10, decimal_places=2,
-                                 help_text='Precio congelado al momento del presupuesto.')
+    tipo_precio = models.CharField(max_length=10, choices=TipoPrecio.choices, default=TipoPrecio.FIJO)
+    precio = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                 help_text='Precio congelado al momento del presupuesto (mínimo si es rango).')
+    precio_max = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     @property
     def subtotal(self):
-        return self.precio * self.cantidad
+        return (self.precio or 0) * self.cantidad
+
+    @property
+    def subtotal_max(self):
+        return (self.precio_max or self.precio or 0) * self.cantidad
+
+    @property
+    def texto_precio(self):
+        return texto_precio(self.tipo_precio, self.precio, self.precio_max)
 
     def clean(self):
         if self.tratamiento.clinica_id != self.presupuesto.clinica_id:
             raise ValidationError('El tratamiento es de otra clínica.')
+        if self.tipo_precio == TipoPrecio.SIN_PRECIO:
+            raise ValidationError('El tratamiento todavía no tiene precio en el catálogo.')
+        validar_precio(self.tipo_precio, self.precio, self.precio_max)
+
+
+class PresupuestoVersion(models.Model):
+    """Foto de una versión anterior del presupuesto: qué se cotizó, qué respondió el paciente y por qué cambió."""
+    presupuesto = models.ForeignKey(Presupuesto, on_delete=models.CASCADE, related_name='versiones')
+    version = models.PositiveSmallIntegerField()
+    cerrada_en = models.DateTimeField(auto_now_add=True)
+    cerrada_por = models.ForeignKey(Usuario, null=True, on_delete=models.SET_NULL, related_name='+')
+    motivo = models.CharField(max_length=300)
+    detalle = models.JSONField()
+
+    class Meta:
+        ordering = ['-version']
+        constraints = [models.UniqueConstraint(fields=['presupuesto', 'version'], name='uq_presupuesto_version')]
 
 
 class Pago(models.Model):

@@ -1,0 +1,19 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Tratamientos y precios · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<div class="fila" style="justify-content:space-between;margin-bottom:14px">
+<div><h1>Tratamientos y precios</h1>
+<p class="mut" style="margin:6px 0 0">Los precios los pone tu clínica. El paciente los ve como estimados en su presupuesto.</p></div>
+{% if puede_editar %}<a class="btn primario" href="{% url 'web:tratamiento_nuevo' %}">Agregar tratamiento</a>{% endif %}</div>
+{% if sin_precio %}<div class="aviso">{{ sin_precio }} tratamiento{{ sin_precio|pluralize }} aún sin precio. No se pueden poner en un presupuesto hasta que les definas cómo se cobran.</div>{% endif %}
+{% for categoria, lista in grupos %}
+<section class="card" style="padding:6px 18px;margin-bottom:16px"><h2 style="font-size:17px;margin:12px 0 4px">{{ categoria }}</h2>
+<table style="table-layout:fixed"><colgroup><col><col style="width:18%"><col style="width:24%">{% if puede_editar %}<col style="width:96px">{% endif %}</colgroup>
+<thead><tr><th>Tratamiento</th><th>Unidad</th><th>Precio</th>{% if puede_editar %}<th></th>{% endif %}</tr></thead><tbody>
+{% for t in lista %}<tr{% if not t.activo %} style="opacity:.55"{% endif %}><td>{{ t.nombre }}{% if not t.activo %} <span class="chip gris">Inactivo</span>{% endif %}</td>
+<td class="mut">{{ t.get_unidad_display }}</td>
+<td>{% if t.tipo_precio == 'sin_precio' %}<span class="chip rojo">Sin precio aún</span>{% elif t.tipo_precio == 'a_evaluar' %}<span class="chip gris">A evaluar</span>{% else %}<b>{{ t.texto_precio }}</b>{% if not t.incluye_igv %} <span class="mut pequeno">+ IGV</span>{% endif %}{% endif %}</td>
+{% if puede_editar %}<td style="text-align:right"><a class="btn chico" href="{% url 'web:tratamiento_editar' t.pk %}">Editar</a></td>{% endif %}</tr>{% endfor %}
+</tbody></table></section>
+{% empty %}<div class="card mut">Aún no hay tratamientos.</div>{% endfor %}
+{% endblock %}
