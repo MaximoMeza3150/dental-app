@@ -1,0 +1,30 @@
+{% extends 'web/base.html' %}
+{% load web_extras %}
+{% block titulo %}Reseñas · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<h1 style="margin-bottom:6px">Reseñas de pacientes</h1>
+<p class="mut" style="margin-top:0">{% if es_admin %}Se publican solas; tú las moderas después. Las de 1–2 estrellas son una oportunidad para llamar al paciente.{% else %}Las reseñas de tus pacientes. Puedes responder una vez a cada una.{% endif %}</p>
+<nav class="fila" aria-label="Filtrar por estado" style="margin-bottom:14px"><a class="btn chico{% if not estado %} primario{% endif %}" href="?">Todas</a>
+{% for v, l, n in estados %}{% if n %}<a class="btn chico{% if estado == v %} primario{% endif %}" href="?estado={{ v }}">{{ l }} ({{ n }})</a>{% endif %}{% endfor %}</nav>
+<section class="card">
+{% for r in lista %}<article class="resena">
+<div class="fila" style="justify-content:space-between"><div><span class="estrellas" aria-label="{{ r.puntaje }} de 5 estrellas">{{ r.puntaje|estrellas }}</span> <b>{{ r.nombre_publico }}</b> <span class="mut pequeno">({{ r.paciente }}) · para {{ r.profesional }} · {{ r.creada_en|date:"d/m/Y" }}</span></div>
+<span class="chip{% if r.estado == 'oculta' or r.estado == 'por_revisar' %} rojo{% elif r.estado != 'publicada' %} gris{% endif %}">{{ r.get_estado_display }}</span></div>
+{% if r.comentario %}<p style="margin:8px 0">{{ r.comentario }}</p>{% endif %}
+{% if r.motivo_filtro %}<p class="mut pequeno">Filtro automático: {{ r.motivo_filtro }}.</p>{% endif %}
+{% for m in r.moderaciones.all %}<p class="mut pequeno" style="margin:2px 0">{{ m.fecha|date:"d/m/Y" }} · {{ m.get_accion_display }}{% if m.motivo %}: {{ m.get_motivo_display }}{% endif %} ({{ m.get_nivel_display }})</p>{% endfor %}
+{% if r.respuesta %}<div class="respuesta pequeno"><b>Respuesta de la clínica:</b> {{ r.respuesta }}</div>{% endif %}
+<div class="fila" style="margin-top:8px">
+{% if not r.respuesta and r.estado == 'publicada' %}{% if es_admin or r.profesional.membresia_id == membresia.pk %}<details><summary>Responder</summary><form method="post" action="{% url 'web:resena_accion' r.pk %}" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="accion" value="responder"><input type="hidden" name="estado" value="{{ estado }}">
+<textarea name="respuesta" rows="2" maxlength="600" style="padding:8px;min-width:280px" aria-label="Respuesta" required></textarea><p class="mut pequeno">No menciones datos clínicos del paciente.</p><button class="btn chico primario">Publicar respuesta</button></form></details>{% endif %}{% endif %}
+{% if es_admin %}
+{% if r.estado == 'por_revisar' %}<form method="post" action="{% url 'web:resena_accion' r.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="{{ estado }}"><button class="btn chico" name="accion" value="aprobar">Aprobar y publicar</button></form>{% endif %}
+{% if r.estado == 'publicada' or r.estado == 'por_revisar' %}<details><summary>Ocultar</summary><form method="post" action="{% url 'web:resena_accion' r.pk %}" style="margin-top:6px">{% csrf_token %}<input type="hidden" name="accion" value="ocultar"><input type="hidden" name="estado" value="{{ estado }}">
+<select name="motivo" aria-label="Motivo" required><option value="">Elige el motivo…</option>{% for v, l in motivos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+<input name="nota" placeholder="Nota (opcional)" maxlength="300" style="margin-top:6px"><button class="btn chico" style="margin-top:6px">Ocultar</button>
+<p class="mut pequeno">Queda registrado y la plataforma puede revisarlo.</p></form></details>{% endif %}
+{% if r.estado == 'oculta' %}<form method="post" action="{% url 'web:resena_accion' r.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="{{ estado }}"><button class="btn chico" name="accion" value="restituir">Restituir</button></form>{% endif %}
+{% endif %}</div></article>
+{% empty %}<p class="mut">No hay reseñas{% if estado %} con ese estado{% endif %}.</p>{% endfor %}
+</section>
+{% endblock %}

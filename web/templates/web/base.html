@@ -12,8 +12,16 @@
 <header class="top">
 <div class="marca"><div class="logo">{% if clinica.logo_url %}<img src="{{ clinica.logo_url }}" alt="">{% else %}{{ clinica.nombre|slice:":2"|upper }}{% endif %}</div>{{ clinica.nombre }}</div>
 <nav aria-label="Principal">
+{% if nav_rol == 'paciente' %}
+<a href="{% url 'web:portal' %}" {% if seccion == 'portal' %}aria-current="page"{% endif %}>Mi atención</a>
+{% else %}
 <a href="{% url 'web:agenda' %}" {% if seccion == 'agenda' %}aria-current="page"{% endif %}>Agenda</a>
 <a href="{% url 'web:pacientes' %}" {% if seccion == 'pacientes' %}aria-current="page"{% endif %}>Pacientes</a>
+<a href="{% url 'web:tratamientos' %}" {% if seccion == 'tratamientos' %}aria-current="page"{% endif %}>Tratamientos y precios</a>
+{% if nav_perfiles and nav_rol != 'recepcion' %}<a href="{% url 'web:resenas' %}" {% if seccion == 'resenas' %}aria-current="page"{% endif %}>Reseñas</a>{% endif %}
+{% if nav_perfiles and nav_rol == 'dentista' %}<a href="{% url 'web:mi_perfil' %}" {% if seccion == 'perfil' %}aria-current="page"{% endif %}>Mi perfil</a>{% endif %}
+{% if nav_perfiles and nav_rol == 'admin' %}<a href="{% url 'web:publicacion' %}" {% if seccion == 'publicacion' %}aria-current="page"{% endif %}>Publicación</a>{% endif %}
+{% endif %}
 </nav>
 <div class="quien">{{ request.user.nombre|default:request.user.email }} · {{ membresia.get_rol_display }} <a class="btn chico" href="{% url 'web:salir' %}">Salir</a></div>
 </header>

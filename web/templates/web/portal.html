@@ -1,0 +1,20 @@
+{% extends 'web/base.html' %}
+{% load web_extras %}
+{% block titulo %}Mi atención · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<h1 style="margin-bottom:14px">Hola, {{ p.nombres }}</h1>
+{% if por_calificar %}<section class="card" style="margin-bottom:20px;border-color:#F0D58C"><h2 style="margin-top:0;font-size:18px">¿Cómo te atendieron?</h2>
+{% for c in por_calificar %}<div class="fila" style="justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #E1E4E0"><div>{{ c.inicio|date:"d/m/Y" }} · {{ c.motivo|default:"Atención" }} con {{ c.profesional }}</div><a class="btn primario chico" href="{% url 'web:portal_calificar' c.pk %}">Calificar</a></div>{% endfor %}
+<p class="mut pequeno" style="margin-bottom:0">Tienes 30 días después de cada atención para calificarla.</p></section>{% endif %}
+<div class="lado">
+<section class="card" style="flex:1 1 340px"><h2 style="margin-top:0;font-size:18px">Mis próximas citas</h2>
+{% for c in proximas %}<div style="padding:8px 0;border-bottom:1px solid #E1E4E0"><b>{{ c.inicio|date:"l j \d\e F, H:i" }}</b><br>{{ c.motivo|default:"Cita" }} · {{ c.profesional }} <span class="chip gris">{{ c.get_estado_display }}</span></div>{% empty %}<p class="mut">No tienes citas programadas.</p>{% endfor %}</section>
+<section class="card" style="flex:1 1 340px"><h2 style="margin-top:0;font-size:18px">Mis presupuestos</h2>
+{% for pr in presupuestos %}<div style="padding:8px 0;border-bottom:1px solid #E1E4E0"><a href="{% url 'web:portal_presupuesto' pr.pk %}">Presupuesto {{ pr.pk }}</a> · {% if pr.es_rango %}{{ pr.total|soles }} – {{ pr.total_max|soles }}{% else %}{{ pr.total|soles }}{% endif %}
+<span class="chip{% if pr.estado == 'rechazado' %} rojo{% endif %}">{% if pr.estado == 'enviado' %}Por responder{% else %}{{ pr.get_estado_display }}{% endif %}</span></div>{% empty %}<p class="mut">Aún no tienes presupuestos.</p>{% endfor %}</section>
+{% if mis_resenas %}<section class="card" style="flex:1 1 340px"><h2 style="margin-top:0;font-size:18px">Mis reseñas</h2>
+{% for r in mis_resenas %}<div class="resena"><span class="estrellas chicas" aria-label="{{ r.puntaje }} de 5">{{ r.puntaje|estrellas }}</span> · {{ r.profesional }}<br><span class="mut pequeno">{{ r.get_estado_display }}</span>
+{% if r.estado != 'oculta' %}<div style="margin-top:6px"><a class="btn chico" href="{% url 'web:portal_resena_editar' r.pk %}">Editar</a>
+<form method="post" action="{% url 'web:portal_resena_retirar' r.pk %}" style="display:inline">{% csrf_token %}<button class="btn chico">Retirar</button></form></div>{% endif %}</div>{% endfor %}</section>{% endif %}
+</div>
+{% endblock %}

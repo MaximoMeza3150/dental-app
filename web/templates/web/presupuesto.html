@@ -1,30 +1,81 @@
 {% extends 'web/base.html' %}
+{% load web_extras %}
 {% block titulo %}Presupuesto {{ pr.pk }}{% endblock %}
 {% block contenido %}
-<div style="color:var(--teal);font-weight:600"><a href="{% url 'web:paciente' pr.paciente.pk %}">{{ pr.paciente }}</a> › Presupuesto {{ pr.pk }}</div>
-<h1 style="margin-bottom:14px">Presupuesto <span class="chip">{{ pr.get_estado_display }}</span></h1>
+<div class="miga"><a href="{% url 'web:paciente' pr.paciente.pk %}">{{ pr.paciente }}</a> › Presupuesto {{ pr.pk }}</div>
+<h1 style="margin-bottom:6px">Presupuesto {{ pr.pk }}{% if pr.version > 1 %} · versión {{ pr.version }}{% endif %} <span class="chip{% if pr.estado == 'rechazado' %} rojo{% elif pr.estado == 'borrador' %} gris{% endif %}">{{ pr.get_estado_display }}</span>{% if pr.vencido %} <span class="chip rojo">Vencido</span>{% endif %}</h1>
+<p class="mut" style="margin-top:0">
+{% if pr.vigencia_hasta %}Vigente hasta el {{ pr.vigencia_hasta|date:"d/m/Y" }}. {% endif %}
+{% if pr.respondido_en %}{% if pr.estado == 'aprobado' %}Aceptado{% else %}Respondido{% endif %} el {{ pr.respondido_en|date:"d/m/Y H:i" }}{% if pr.aceptado_como %} · {{ pr.get_aceptado_como_display }}{% endif %}.{% endif %}</p>
+<div class="aviso pequeno">{{ aviso }}</div>
 <div class="lado">
-<section class="card" style="flex:1 1 480px"><table><thead><tr><th>Tratamiento</th><th>Pieza</th><th>Cant.</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>
-{% for i in items %}<tr><td>{{ i.tratamiento.nombre }}</td><td>{{ i.pieza_fdi|default:"—" }}</td><td>{{ i.cantidad }}</td><td style="text-align:right">S/ {{ i.subtotal }}</td></tr>{% endfor %}
-<tr><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>S/ {{ pr.total }}</b></td></tr>
-<tr><td colspan="3">Abonado</td><td style="text-align:right">S/ {{ pr.pagado }}</td></tr>
-<tr><td colspan="3"><b>Saldo</b></td><td style="text-align:right"><b>S/ {{ pr.saldo }}</b></td></tr></tbody></table></section>
-<aside class="card" style="flex:1 1 420px"><h2 style="margin-top:0;font-size:18px">Plan de pago</h2>
+<section class="card" style="flex:1 1 520px"><table><thead><tr><th>Tratamiento</th><th>Pieza</th><th>Cant.</th><th>Precio estimado</th><th style="text-align:right">Subtotal</th>{% if edita and pr.estado == 'borrador' %}<th></th>{% endif %}</tr></thead><tbody>
+{% for i in items %}<tr><td>{{ i.tratamiento.nombre }}</td><td>{{ i.pieza_fdi|default:"—" }}</td><td>{{ i.cantidad }}</td><td>{{ i.texto_precio }}</td>
+<td style="text-align:right">{% if i.tipo_precio == 'a_evaluar' %}<span class="mut">A definir</span>{% elif i.tipo_precio == 'rango' %}{{ i.subtotal|soles }} – {{ i.subtotal_max|soles }}{% else %}{% if i.tipo_precio == 'desde' %}desde {% endif %}{{ i.subtotal|soles }}{% endif %}</td>
+{% if edita and pr.estado == 'borrador' %}<td><form method="post" action="{% url 'web:presupuesto_item_quitar' pr.pk i.pk %}">{% csrf_token %}<button class="btn chico" aria-label="Quitar {{ i.tratamiento.nombre }}">Quitar</button></form></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="6" class="mut">Aún no hay tratamientos en este presupuesto.</td></tr>{% endfor %}
+<tr><td colspan="4"><b>Total estimado</b></td><td style="text-align:right"><b>{% if pr.es_rango %}{{ pr.total|soles }} – {{ pr.total_max|soles }}{% else %}{% if pr.tiene_desde %}desde {% endif %}{{ pr.total|soles }}{% endif %}</b></td></tr>
+{% if pr.tiene_a_evaluar %}<tr><td colspan="5" class="mut pequeno">Los tratamientos "a evaluar" no suman al total hasta definir su precio.</td></tr>{% endif %}
+{% if pr.pagado %}<tr><td colspan="4">Abonado</td><td style="text-align:right">{{ pr.pagado|soles }}</td></tr>
+<tr><td colspan="4"><b>Saldo</b></td><td style="text-align:right"><b>{{ pr.saldo|soles }}</b></td></tr>{% endif %}
+</tbody></table>
+
+{% if edita and pr.estado == 'borrador' %}
+<h2 style="font-size:17px;margin:20px 0 8px">Agregar tratamiento</h2>
+{% if catalogo %}<form method="post" action="{% url 'web:presupuesto_item_agregar' pr.pk %}">{% csrf_token %}
+<div class="fila"><div class="campo" style="flex:3 1 260px"><label for="tratamiento">Tratamiento (precio del catálogo)</label><select id="tratamiento" name="tratamiento">{% for t in catalogo %}<option value="{{ t.pk }}">{{ t.nombre }} · {{ t.texto_precio }}</option>{% endfor %}</select></div>
+<div class="campo" style="flex:0 1 90px"><label for="pieza">Pieza (FDI)</label><input id="pieza" name="pieza_fdi" inputmode="numeric" maxlength="2"></div>
+<div class="campo" style="flex:0 1 80px"><label for="cant">Cant.</label><input id="cant" name="cantidad" type="number" min="1" max="99" value="1"></div></div>
+<details><summary>Poner un precio distinto para este paciente</summary>
+<div class="fila" style="margin-top:8px"><div class="campo"><label for="p1">Precio o mínimo (S/)</label><input id="p1" name="precio" inputmode="decimal"></div>
+<div class="campo"><label for="p2">Máximo, si es un rango (S/)</label><input id="p2" name="precio_max" inputmode="decimal"></div></div></details>
+<button class="btn primario" style="margin-top:8px">Agregar</button></form>
+{% else %}<p class="mut">Ningún tratamiento tiene precio todavía. <a href="{% url 'web:tratamientos' %}">Define los precios de tu clínica</a>.</p>{% endif %}
+{% endif %}
+</section>
+
+<aside style="flex:1 1 380px;display:flex;flex-direction:column;gap:20px">
+<section class="card"><h2 style="margin-top:0;font-size:17px">Respuesta del paciente</h2>
+{% if pr.estado == 'borrador' %}
+{% if edita %}<form method="post" action="{% url 'web:presupuesto_enviar' pr.pk %}">{% csrf_token %}
+<div class="campo"><label for="dias">Vigencia (días)</label><input id="dias" name="dias" type="number" min="1" max="180" value="{{ vigencia_dias }}"></div>
+<button class="btn primario" style="width:100%">Enviar al paciente</button></form>
+<p class="mut pequeno">{% if pr.paciente.usuario_id %}Lo verá en su web y podrá aceptarlo.{% else %}El paciente aún no tiene acceso a la web; puedes invitarlo desde su ficha o registrar su firma en consulta.{% endif %}</p>
+{% else %}<p class="mut">El odontólogo o el administrador lo envían al paciente.</p>{% endif %}
+{% elif pr.estado == 'enviado' %}
+<p class="mut">Esperando que el paciente lo acepte{% if pr.paciente.usuario_id %} en su web{% endif %}.</p>
+<form method="post" action="{% url 'web:presupuesto_firma_consulta' pr.pk %}" style="display:flex;gap:8px;flex-wrap:wrap">{% csrf_token %}
+<button class="btn primario" name="acepta" value="1">Firmó en consulta: acepta</button><button class="btn" name="acepta" value="0">No acepta</button></form>
+{% else %}<p>{{ pr.get_estado_display }}{% if pr.respondido_por %} · registrado por {{ pr.respondido_por.nombre|default:pr.respondido_por.email }}{% endif %}.</p>{% endif %}
+{% if edita and pr.estado != 'borrador' and not plan %}
+<details style="margin-top:12px"><summary>Cambiar el presupuesto (nueva versión)</summary>
+<form method="post" action="{% url 'web:presupuesto_nueva_version' pr.pk %}" style="margin-top:8px">{% csrf_token %}
+<div class="campo"><label for="motivo">Motivo del cambio (lo verá el paciente)</label><textarea id="motivo" name="motivo" rows="3" maxlength="300" style="padding:10px" required></textarea></div>
+<button class="btn" style="width:100%">Crear versión {{ pr.version|add:1 }}</button>
+<p class="mut pequeno">El paciente tendrá que aceptarla de nuevo antes de continuar.</p></form></details>{% endif %}
+</section>
+
+{% if versiones %}<section class="card"><h2 style="margin-top:0;font-size:17px">Versiones anteriores</h2>
+{% for v in versiones %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0" class="pequeno"><b>Versión {{ v.version }}</b> · {{ v.cerrada_en|date:"d/m/Y" }} · total {{ v.detalle.total }}{% if v.detalle.total_max != v.detalle.total %} – {{ v.detalle.total_max }}{% endif %}<br><span class="mut">Motivo: {{ v.motivo }}</span></div>{% endfor %}</section>{% endif %}
+
+<section class="card"><h2 style="margin-top:0;font-size:17px">Plan de pago</h2>
 {% if plan %}
 <div class="barra" aria-hidden="true"><i style="width:{% widthratio pr.pagado pr.total 100 %}%"></i></div>
-<p style="color:var(--mut)">Abonado S/ {{ pr.pagado }} de S/ {{ pr.total }} · Prima S/ {{ plan.prima }}</p>
+<p class="mut">Abonado {{ pr.pagado|soles }} de {{ pr.total|soles }} · Prima {{ plan.prima|soles }}</p>
 <table><thead><tr><th>Cuota</th><th>Vence</th><th>Monto</th><th></th></tr></thead><tbody>
-{% for c in cuotas %}<tr><td>{{ c.numero }}</td><td>{{ c.vence_el|date:"d/m/Y" }}</td><td>S/ {{ c.monto }}</td>
+{% for c in cuotas %}<tr><td>{{ c.numero }}</td><td>{{ c.vence_el|date:"d/m/Y" }}</td><td>{{ c.monto|soles }}</td>
 <td>{% if c.pagada %}<span class="chip">Pagada</span>{% elif puede_cobrar %}
 <form method="post" action="{% url 'web:cuota_pagar' pr.pk c.pk %}" style="display:flex;gap:6px">{% csrf_token %}<select name="metodo" aria-label="Medio de pago" style="min-height:36px;width:auto"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="yape_plin">Yape o Plin</option></select><button class="btn chico primario">Cobrar</button></form>
 {% else %}<span class="chip gris">Pendiente</span>{% endif %}{% if not c.pagada and c.vence_el < hoy %} <span class="chip rojo">Vencida</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
-{% elif puede_cobrar %}
+{% elif not puede_cobrar %}<p class="mut">Los planes de pago están en el plan Consultorio o superior.</p>
+{% elif puede_plan %}
 <form method="post" action="{% url 'web:plan_pago_crear' pr.pk %}">{% csrf_token %}
 <div class="campo"><label for="prima">Prima (S/)</label><input id="prima" name="prima" inputmode="decimal" value="0"></div>
 <div class="campo"><label for="cuotas">Número de cuotas</label><input id="cuotas" name="cuotas" type="number" min="1" max="60" value="6"></div>
 <div class="campo"><label for="frecuencia">Frecuencia</label><select id="frecuencia" name="frecuencia"><option value="mensual">Mensual</option><option value="quincenal">Quincenal</option><option value="semanal">Semanal</option></select></div>
 <div class="campo"><label for="pv">Primer vencimiento</label><input id="pv" name="primer_vencimiento" type="date" required></div>
 <button class="btn primario" style="width:100%">Crear plan de pago</button></form>
-{% else %}<p style="color:var(--mut)">Los planes de pago están en el plan Consultorio o superior.</p>{% endif %}
+{% else %}<p class="mut">Se arma cuando el paciente aceptó y todos los precios son fijos. Si hay rangos, "desde" o "a evaluar", crea una nueva versión con el precio final.</p>{% endif %}
+</section>
 </aside></div>
 {% endblock %}

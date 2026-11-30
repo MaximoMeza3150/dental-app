@@ -1,0 +1,27 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Publicación · {{ clinica.nombre }}{% endblock %}
+{% block contenido %}
+<h1 style="margin-bottom:6px">Publicación de perfiles y reseñas</h1>
+<p class="mut" style="margin-top:0">Tú decides qué se muestra en la página pública de la clínica. Todo empieza apagado.</p>
+<div class="lado">
+<form class="card" method="post" style="flex:1 1 360px">{% csrf_token %}<input type="hidden" name="accion" value="clinica">
+<h2 style="margin-top:0;font-size:17px">Para toda la clínica</h2>
+<label class="check"><input type="checkbox" name="mostrar_cv" {% if cfg.mostrar_cv %}checked{% endif %}> Mostrar el perfil profesional (CV) de los odontólogos</label>
+<label class="check"><input type="checkbox" name="mostrar_resenas" {% if cfg.mostrar_resenas %}checked{% endif %}> Mostrar las reseñas de los pacientes</label>
+<div class="campo"><label for="slug">Dirección de la página pública</label><input id="slug" name="slug_publico" value="{{ clinica.slug_publico|default:'' }}" placeholder="ej. sonrisa-norte" maxlength="60">
+<p class="mut pequeno" style="margin:4px 0 0">{% if clinica.slug_publico %}Página: <a href="{% url 'web:clinica_publica' clinica.slug_publico %}">/c/{{ clinica.slug_publico }}/</a>{% else %}Sin dirección no hay página pública.{% endif %}</p></div>
+<button class="btn primario">Guardar</button>
+<p class="mut pequeno">Las reseñas se publican solas y tú las moderas después. Solo puedes ocultarlas por motivos de una lista (datos personales, insultos, spam…), nunca por ser negativas. Si no quieres críticas, apaga todas las reseñas.</p></form>
+<section class="card" style="flex:2 1 560px;overflow-x:auto"><h2 style="margin-top:0;font-size:17px">Por odontólogo</h2>
+<table><thead><tr><th>Odontólogo</th><th>Aceptó publicar</th><th>Colegiatura</th><th>Mostrar</th><th>En la página</th></tr></thead><tbody>
+{% for x in filas %}<tr><td><a href="{% url 'web:perfil_odontologo' x.prof.pk %}">{{ x.prof }}</a><br><span class="mut pequeno">{{ x.resumen.n }} reseña{{ x.resumen.n|pluralize }} publicada{{ x.resumen.n|pluralize }}</span></td>
+<td>{% if x.perfil.acepta_publicar %}<span class="chip">Sí</span>{% else %}<span class="chip gris">No</span>{% endif %}</td>
+<td>{{ x.prof.colegiatura|default:"—" }}{% if x.perfil.colegiatura_vigente %} <span class="chip">Verificada</span>{% elif x.prof.colegiatura %}<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="verificar"><input type="hidden" name="prof_id" value="{{ x.prof.pk }}"><button class="btn chico">Marcar verificada</button></form>{% endif %}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="accion" value="odontologo"><input type="hidden" name="prof_id" value="{{ x.prof.pk }}">
+<label class="check" style="margin:0"><input type="checkbox" name="mostrar_cv" {% if x.perfil.mostrar_cv %}checked{% endif %}> CV</label>
+<label class="check" style="margin:0"><input type="checkbox" name="mostrar_resenas" {% if x.perfil.mostrar_resenas %}checked{% endif %}> Reseñas</label>
+<button class="btn chico">Guardar</button></form></td>
+<td class="pequeno">{% if x.cv %}CV ✓{% else %}<span class="mut">CV no</span>{% endif %}<br>{% if x.resenas %}Reseñas ✓{% else %}<span class="mut">Reseñas no</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<p class="mut pequeno">Verifica la colegiatura en la consulta pública del Colegio de Cirujanos Dentistas antes de marcarla. Se pide revisarla cada año.</p></section></div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ c.nombre }}{% endblock %}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'web/app.css' %}"></head>
+<body><header class="publico-top"><a href="{% url 'web:clinica_publica' c.slug_publico %}" style="text-decoration:none;color:inherit"><div class="marca"><div class="logo">{% if c.logo_url %}<img src="{{ c.logo_url }}" alt="">{% else %}{{ c.nombre|slice:":2"|upper }}{% endif %}</div>{{ c.nombre }}</div></a></header>
+<main style="max-width:1000px">{% for m in messages %}<div class="{% if m.tags == 'error' %}error{% else %}ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
+{% block contenido %}{% endblock %}</main></body></html>

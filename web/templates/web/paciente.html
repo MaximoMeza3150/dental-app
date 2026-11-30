@@ -1,15 +1,26 @@
 {% extends 'web/base.html' %}
+{% load web_extras %}
 {% block titulo %}{{ p }} · {{ clinica.nombre }}{% endblock %}
 {% block contenido %}
-<div style="color:var(--teal);font-weight:600"><a href="{% url 'web:pacientes' %}">Pacientes</a> › {{ p }}</div>
+<div class="miga"><a href="{% url 'web:pacientes' %}">Pacientes</a> › {{ p }}</div>
 <h1 style="margin-bottom:6px">{{ p.nombres }} {{ p.apellidos }}</h1>
-<p style="color:var(--mut);margin-top:0">DNI {{ p.dni }}{% if p.telefono %} · {{ p.telefono }}{% endif %}</p>
+<p class="mut" style="margin-top:0">DNI {{ p.dni }}{% if p.telefono %} · {{ p.telefono }}{% endif %}{% if p.email %} · {{ p.email }}{% endif %}</p>
 {% if p.alergias %}<div class="error"><b>Alergias:</b> {{ p.alergias }}</div>{% endif %}
+{% if enlace_activacion %}<div class="ok"><b>Enlace para que el paciente cree su contraseña</b> (envíaselo por WhatsApp o correo; sirve una sola vez):<br>
+<input value="{{ enlace_activacion }}" readonly onclick="this.select()" aria-label="Enlace de activación" style="margin-top:6px"></div>{% endif %}
 <div class="lado">
-<section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Odontograma</h2><p style="color:var(--mut)">Cada pieza vista por el lado lingual, oclusal y externo.</p><a class="btn primario" href="{% url 'web:odontograma' p.pk %}">Abrir odontograma</a></section>
+<section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Odontograma</h2><p class="mut">Cada pieza vista por el lado lingual, oclusal y externo.</p><a class="btn primario" href="{% url 'web:odontograma' p.pk %}">Abrir odontograma</a></section>
 <section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Citas</h2>
-{% for c in citas %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0">{{ c.inicio|date:"d/m/Y H:i" }} · {{ c.motivo|default:"Cita" }} <span class="chip gris">{{ c.get_estado_display }}</span></div>{% empty %}<p style="color:var(--mut)">Sin citas.</p>{% endfor %}</section>
+{% for c in citas %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0">{{ c.inicio|date:"d/m/Y H:i" }} · {{ c.motivo|default:"Cita" }} <span class="chip gris">{{ c.get_estado_display }}</span></div>{% empty %}<p class="mut">Sin citas.</p>{% endfor %}</section>
 <section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Presupuestos</h2>
-{% for pr in presupuestos %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0"><a href="{% url 'web:presupuesto' pr.pk %}">Presupuesto {{ pr.pk }}</a> · S/ {{ pr.total }} <span class="chip">{{ pr.get_estado_display }}</span></div>{% empty %}<p style="color:var(--mut)">Sin presupuestos.</p>{% endfor %}</section>
+{% for pr in presupuestos %}<div style="padding:6px 0;border-bottom:1px solid #E1E4E0"><a href="{% url 'web:presupuesto' pr.pk %}">Presupuesto {{ pr.pk }}</a> · {% if pr.es_rango %}{{ pr.total|soles }} – {{ pr.total_max|soles }}{% else %}{{ pr.total|soles }}{% endif %} <span class="chip{% if pr.estado == 'borrador' %} gris{% elif pr.estado == 'rechazado' %} rojo{% endif %}">{{ pr.get_estado_display }}</span></div>{% empty %}<p class="mut">Sin presupuestos.</p>{% endfor %}
+{% if crea_presupuesto %}<form method="post" action="{% url 'web:presupuesto_nuevo' p.pk %}" style="margin-top:12px">{% csrf_token %}<button class="btn primario">Nuevo presupuesto</button></form>{% endif %}</section>
+<section class="card" style="flex:1 1 320px"><h2 style="margin-top:0;font-size:18px">Acceso a la web del paciente</h2>
+{% if p.usuario_id %}<p>Tiene acceso con <b>{{ p.usuario.email }}</b>. Ve sus citas y presupuestos, acepta presupuestos y califica sus atenciones.</p>
+{% if invita %}<form method="post" action="{% url 'web:invitar_paciente' p.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="email" value="{{ p.usuario.email }}"><button class="btn chico">Generar nuevo enlace</button></form>
+<form method="post" action="{% url 'web:quitar_acceso_paciente' p.pk %}" style="display:inline">{% csrf_token %}<button class="btn chico">Quitar acceso</button></form>{% endif %}
+{% elif invita %}<p class="mut">Registra su correo para que pueda ver y aceptar sus presupuestos y calificar su atención.</p>
+<form method="post" action="{% url 'web:invitar_paciente' p.pk %}">{% csrf_token %}<div class="campo"><label for="email">Correo del paciente</label><input id="email" name="email" type="email" value="{{ p.email }}" required></div><button class="btn primario">Dar acceso</button></form>
+{% else %}<p class="mut">Recepción o administración pueden darle acceso.</p>{% endif %}</section>
 </div>
 {% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'web/publico_base.html' %}
+{% load web_extras %}
+{% block titulo %}{{ f.prof }} · {{ c.nombre }}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'web:clinica_publica' c.slug_publico %}">Odontólogos</a> › {{ f.prof }}</div>
+<section class="card" style="margin-bottom:20px"><div class="perfil-cab">{% if f.cv and f.perfil.foto_url %}<img class="foto" src="{{ f.perfil.foto_url }}" alt="">{% else %}<div class="foto" aria-hidden="true">{{ f.prof|iniciales }}</div>{% endif %}
+<div><h1 style="font-size:24px">{{ f.prof }}</h1>
+{% if f.cv %}{% if f.perfil.titulo_especialidad %}<div class="mut">{{ f.perfil.titulo_especialidad }}</div>{% endif %}
+<div class="mut pequeno">{% if f.prof.colegiatura %}COP {{ f.prof.colegiatura }}{% endif %}{% if f.perfil.rne %} · RNE {{ f.perfil.rne }}{% endif %}{% if f.perfil.anios_experiencia %} · {{ f.perfil.anios_experiencia }} años de experiencia{% endif %}{% if f.perfil.idiomas %} · {{ f.perfil.idiomas }}{% endif %}</div>
+{% if f.verificada %}<span class="chip">Colegiatura verificada por la clínica</span>{% endif %}{% endif %}</div></div>
+{% if f.cv and f.perfil.presentacion %}<p style="margin-bottom:0">{{ f.perfil.presentacion }}</p>{% endif %}
+{% if formacion %}<h2 style="font-size:17px;margin:18px 0 6px">Formación</h2>{% for x in formacion %}<div style="padding:4px 0"><b>{{ x.titulo }}</b> <span class="mut pequeno">· {{ x.get_tipo_display }} · {{ x.institucion }}{% if x.anio %} · {{ x.anio }}{% endif %}</span></div>{% endfor %}{% endif %}
+</section>
+{% if f.resenas %}<section class="card"><h2 style="margin-top:0;font-size:18px">Opiniones de pacientes</h2>
+{% if f.resumen.promedio %}<div class="fila" style="gap:24px;align-items:center;margin-bottom:8px"><div><span style="font-size:34px;font-weight:700">{{ f.resumen.promedio }}</span> <span class="estrellas" aria-label="{{ f.resumen.promedio }} de 5 estrellas">{{ f.resumen.promedio|estrellas }}</span><div class="mut pequeno">{{ f.resumen.n }} reseñas de pacientes verificados</div></div>
+<div style="flex:1 1 220px;max-width:320px">{% for k, n in f.resumen.distribucion.items %}<div class="barra-dist"><span>{{ k }}★</span><div class="barra"><i style="width:{% widthratio n f.resumen.n 100 %}%"></i></div><span>{{ n }}</span></div>{% endfor %}</div></div>
+{% elif f.resumen.n %}<p class="mut pequeno">El promedio se muestra a partir de {{ f.resumen.minimo }} reseñas.</p>{% endif %}
+{% for r in lista %}<article class="resena"><span class="estrellas chicas" aria-label="{{ r.puntaje }} de 5">{{ r.puntaje|estrellas }}</span> <b>{{ r.nombre_publico }}</b> <span class="chip">Paciente verificado</span> <span class="mut pequeno">· {{ r.creada_en|date:"F Y" }}</span>
+{% if r.comentario %}<p style="margin:6px 0">{{ r.comentario }}</p>{% endif %}
+{% if r.respuesta %}<div class="respuesta pequeno"><b>Respuesta:</b> {{ r.respuesta }}</div>{% endif %}
+<details style="margin-top:4px"><summary class="pequeno">Reportar</summary><form method="post" action="{% url 'web:reportar' c.slug_publico r.pk %}" style="margin-top:6px;max-width:420px">{% csrf_token %}
+<select name="motivo" aria-label="Motivo del reporte" required><option value="">Motivo…</option>{% for v, l in motivos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+<input name="detalle" maxlength="300" placeholder="Detalle (opcional)" style="margin-top:6px"><button class="btn chico" style="margin-top:6px">Enviar reporte</button></form></details></article>
+{% empty %}<p class="mut">Aún no hay reseñas publicadas.</p>{% endfor %}
+<p class="mut pequeno" style="margin-bottom:0">Solo opinan pacientes con una cita atendida, desde su web o app. No se muestran tratamientos ni diagnósticos.</p></section>{% endif %}
+{% endblock %}

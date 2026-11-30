@@ -8,12 +8,13 @@ MODULOS = {
     'odontograma': 'Odontograma', 'presupuestos': 'Presupuestos', 'cobros': 'Cobros y caja',
     'whatsapp': 'Recordatorios por WhatsApp', 'ortodoncia': 'Ortodoncia con cuotas',
     'facturacion': 'Facturación SUNAT', 'inventario': 'Inventario', 'mini_web': 'Mini-web con QR',
+    'perfil_resenas': 'Perfil del odontólogo y reseñas',
 }
 BASICOS = ['agenda', 'pacientes', 'historia', 'odontograma', 'presupuestos']
 PLANES = {
     'Gratis': (0, 1, BASICOS[:3]),
     'Consultorio': (59, 2, BASICOS + ['cobros', 'whatsapp']),
-    'Clínica': (119, 5, BASICOS + ['cobros', 'whatsapp', 'ortodoncia', 'facturacion', 'mini_web']),
+    'Clínica': (119, 5, BASICOS + ['cobros', 'whatsapp', 'ortodoncia', 'facturacion', 'mini_web', 'perfil_resenas']),
     'Red': (199, 50, list(MODULOS)),
 }
 CONDICIONES = {
